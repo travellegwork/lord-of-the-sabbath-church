@@ -93,14 +93,14 @@
 </aside><section id="biblical-feast-calendar" aria-labelledby="bfc-title" style="border:1px solid #c8a96b;border-radius:12px;padding:clamp(12px,3vw,28px);margin:24px 0">
 <h2 id="bfc-title">Perpetual Biblical Feast Calendar</h2>
 <p>“These are the feasts of the LORD, even holy convocations, which ye shall proclaim in their seasons.” — Leviticus 23:4 KJV</p>
-<p><strong>Planning dates only — not Scriptural determinations.</strong> Exodus 12:2 and Deuteronomy 16:1 establish Abib as the first month; Psalm 104:19 connects the moon with seasons. The KJV does not prescribe an equinox date, a crescent visibility formula, a barley inspection procedure or an intercalation algorithm. Enter independently established month dates below to calculate the appointed days. Optional estimates use a seasonal and lunar approximation, not a commandment of God.</p>
+<p><strong>Planning dates only — not Scriptural determinations.</strong> Exodus 12:2 and Deuteronomy 16:1 establish Abib as the first month; Psalm 104:19 connects the moon with seasons. The KJV does not prescribe an equinox date, a crescent visibility formula, a barley inspection procedure or an intercalation algorithm. Selecting a year automatically calculates projected month starts and feast dates. Estimates use a seasonal and lunar approximation, not a commandment of God. You may override both month starts if independently established dates are available.</p>
 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
 <button type="button" class="btn outline" id="bfc-prev">Previous year</button>
 <label>Gregorian year <input id="bfc-year" type="number" min="1900" max="2100" step="1" style="width:7em"></label>
 <button type="button" class="btn outline" id="bfc-next">Next year</button>
 <button type="button" class="btn outline" id="bfc-today">Current year</button>
 </div>
-<div style="display:flex;flex-wrap:wrap;gap:12px"><label>First month, day 1 (daylight date) <input type="date" id="bfc-abib"></label><label>Seventh month, day 1 (daylight date) <input type="date" id="bfc-seventh"></label><button type="button" class="btn outline" id="bfc-estimate">Use optional planning estimates</button></div><p>Entered dates are visitor-supplied, not church-confirmed. The weekly Sabbath interpretation of Firstfruits is used; Scripture does not explicitly specify the Gregorian conversion method.</p><p id="bfc-status" aria-live="polite"></p>
+<div style="display:flex;flex-wrap:wrap;gap:12px"><label>First month, day 1 (daylight date) <input type="date" id="bfc-abib"></label><label>Seventh month, day 1 (daylight date) <input type="date" id="bfc-seventh"></label><button type="button" class="btn outline" id="bfc-estimate">Reset to automatic estimates</button></div><p>Automatically populated dates are estimates; manually overridden dates are visitor-supplied. Neither is church-confirmed. The weekly Sabbath interpretation of Firstfruits is used; Scripture does not explicitly specify the Gregorian conversion method.</p><p id="bfc-status" aria-live="polite"></p>
 <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;text-align:left"><thead><tr><th scope="col">Feast</th><th scope="col">Biblical date</th><th scope="col">Projected local observance</th><th scope="col">Holy convocation</th></tr></thead><tbody id="bfc-rows"></tbody></table></div>
 <p>Dates show the evening on which observance begins and the evening on which it ends, using local sunset (not midnight). Firstfruits is the Sunday during Unleavened Bread; Pentecost is the fiftieth day inclusive. Weekly Sabbath remains Friday sunset to Saturday sunset. Passover is at even on the fourteenth day (Leviticus 23:5; Deuteronomy 16:6), not a commanded all-day holy convocation. Atonement begins on the ninth at even and ends on the tenth at even (Leviticus 23:32).</p>
 <button type="button" class="btn navy" id="bfc-export">Export projected feast dates (.ics)</button>
@@ -118,10 +118,12 @@ function moon(k){
  return epoch+syn*k+.0001337*t*t-.40720*sin(p)+.17241*e*sin(m)+.01608*sin(2*p)+.01039*sin(2*f)+.00739*e*sin(p-m)-.00514*e*sin(p+m)+.00208*e*e*sin(2*m)-.00111*sin(p-2*f)-.00057*sin(p+2*f)+.00056*e*sin(2*p+m)-.00042*sin(3*p)+.00042*e*sin(m+2*f)+.00038*e*sin(m-2*f)-.00024*e*sin(2*p-m)-.00017*sin(o);
 }
 function month(k){return Math.floor(moon(k)-2440587.5+2/24)+3;}
-function feasts(y){
+function estimatedMonths(y){
  let k=Math.floor((day(y,3,20)+2440587.5-epoch)/syn)-1;
  while(month(k)<day(y,3,20))k++;
- const a=month(k), b=month(k+6); return fromMonths(a,b);
+ return [month(k),month(k+6)];
+}
+function feasts(y){return fromMonths(...estimatedMonths(y));
 }
 function fromMonths(a,b){
  const u=a+14;
@@ -140,12 +142,12 @@ function fromMonths(a,b){
 const fmt=n=>new Date(n*D).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 const iso=n=>new Date(n*D).toISOString().slice(0,10).replace(/-/g,'');
 const el=id=>document.getElementById(id), input=el('bfc-year');
-let year=new Date().getFullYear(), estimates=false, active=[];
+let year=new Date().getFullYear(), estimates=true, active=[];
 const abib=el("bfc-abib"), seventh=el("bfc-seventh");
 function selected(y){const a=Date.parse(abib.value)/D,b=Date.parse(seventh.value)/D;if(Number.isInteger(a)&&Number.isInteger(b)&&new Date(a*D).getUTCFullYear()===y&&new Date(b*D).getUTCFullYear()===y&&b-a>=174&&b-a<=180)return fromMonths(a,b);return estimates?feasts(y):[];}
 function render(y){
  if(!Number.isInteger(y)||y<1900||y>2100){el('bfc-status').textContent='Enter a whole year from 1900 to 2100.';return;}
- if(year!==y){abib.value="";seventh.value="";estimates=false;} year=y;input.value=y;el('bfc-prev').disabled=y===1900;el('bfc-next').disabled=y===2100;
+ if(year!==y){estimates=true;} if(estimates){const [a,b]=estimatedMonths(y);abib.value=new Date(a*D).toISOString().slice(0,10);seventh.value=new Date(b*D).toISOString().slice(0,10);} year=y;input.value=y;el('bfc-prev').disabled=y===1900;el('bfc-next').disabled=y===2100;
  const rows=el('bfc-rows');rows.replaceChildren();
  active=selected(y); el("bfc-export").disabled=!active.length;
  for(const [name,bib,start,end,holy,ref] of active){
@@ -153,7 +155,7 @@ function render(y){
  for(const value of [name+' — '+ref,bib,fmt(start-1)+' sunset to '+fmt(end)+' sunset',holy]){
  const td=document.createElement('td');td.textContent=value;td.style.padding='10px 8px';td.style.borderBottom='1px solid #c8a96b';tr.append(td);}
  rows.append(tr);}
- el('bfc-status').textContent=active.length?(estimates?'Optional planning estimates for ':'Dates calculated from visitor-supplied month starts for ')+y+'.':'Enter both month starts for this year (six lunar months apart), or choose optional estimates.';
+ el('bfc-status').textContent=active.length?(estimates?'Automatically projected feast dates for ':'Dates calculated from visitor-supplied month starts for ')+y+'.':'Enter both month starts for this year (six lunar months apart), or choose optional estimates.';
 }
 abib.onchange=seventh.onchange=()=>{estimates=false;render(year);};el('bfc-estimate').onclick=()=>{abib.value='';seventh.value='';estimates=true;render(year);};
 input.addEventListener('change',()=>render(Number(input.value)));
