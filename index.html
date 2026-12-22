@@ -90,7 +90,77 @@
   <p>Therefore, Paul's words, <strong>“Let no man therefore judge you...” — Colossians 2:16–17 KJV</strong>, are not permission to disregard God's commandments or make obedience optional. <strong>Let no man judge you for observing what God commanded.</strong> Men are not to dictate whether God's people obey His commandments concerning meats, His holy days, or His Sabbath.</p>
   <p>Paul did not write to undermine God's commandments, but declared: <strong>“Wherefore the law is holy, and the commandment holy, and just, and good.” — Romans 7:12 KJV</strong>, and <strong>“Do we then make void the law through faith? God forbid: yea, we establish the law.” — Romans 3:31 KJV.</strong></p>
   <p><strong>Do not discard the shadow. Let the shadow cause you to REMEMBER the Lord Jesus Christ, of whom the body is.</strong></p>
-</aside><div id="feast-list" class="cards"></div></section></section>
+</aside><section id="biblical-feast-calendar" aria-labelledby="bfc-title" style="border:1px solid #c8a96b;border-radius:12px;padding:clamp(12px,3vw,28px);margin:24px 0">
+<h2 id="bfc-title">Perpetual Biblical Feast Calendar</h2>
+<p>“These are the feasts of the LORD, even holy convocations, which ye shall proclaim in their seasons.” — Leviticus 23:4 KJV</p>
+<p><strong>Projected dates — not confirmed observations.</strong> This planning calendar uses an approximate astronomical new moon, a two-day crescent allowance and a March 20 seasonal proxy for Abib. It does not establish actual crescent visibility or barley maturity, nor claim to reproduce Jesus' exact calendar. Dates may change following observation in Jerusalem.</p>
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+<button type="button" class="btn outline" id="bfc-prev">Previous year</button>
+<label>Gregorian year <input id="bfc-year" type="number" min="1900" max="2100" step="1" style="width:7em"></label>
+<button type="button" class="btn outline" id="bfc-next">Next year</button>
+<button type="button" class="btn outline" id="bfc-today">Current year</button>
+</div>
+<p id="bfc-status" aria-live="polite"></p>
+<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;text-align:left"><thead><tr><th scope="col">Feast</th><th scope="col">Biblical date</th><th scope="col">Projected local observance</th><th scope="col">Holy convocation</th></tr></thead><tbody id="bfc-rows"></tbody></table></div>
+<p>Dates show the evening on which observance begins and the evening on which it ends, using local sunset (not midnight). Firstfruits is the Sunday during Unleavened Bread; Pentecost is the fiftieth day inclusive. Weekly Sabbath remains Friday sunset to Saturday sunset. Passover timing follows Leviticus 23:5; the displayed interval is the fourteenth Biblical day.</p>
+<button type="button" class="btn navy" id="bfc-export">Export projected feast dates (.ics)</button>
+<p><small>Calendar exports mark Gregorian daytime dates as all-day planning entries; consult local sunset times separately. Supported planning years: 1900–2100.</small></p>
+</section>
+<script>
+(function(){
+'use strict';
+const D=86400000, epoch=2451550.09765, syn=29.530588853;
+const rad=x=>x*Math.PI/180, sin=x=>Math.sin(rad(x));
+const day=(y,m,d)=>Math.floor(Date.UTC(y,m-1,d)/D);
+function moon(k){
+ const t=k/1236.85, e=1-.002516*t-.0000074*t*t;
+ const m=2.5534+29.1053567*k, p=201.5643+385.81693528*k, f=160.7108+390.67050284*k, o=124.7746-1.5637558*k;
+ return epoch+syn*k+.0001337*t*t-.40720*sin(p)+.17241*e*sin(m)+.01608*sin(2*p)+.01039*sin(2*f)+.00739*e*sin(p-m)-.00514*e*sin(p+m)+.00208*e*e*sin(2*m)-.00111*sin(p-2*f)-.00057*sin(p+2*f)+.00056*e*sin(2*p+m)-.00042*sin(3*p)+.00042*e*sin(m+2*f)+.00038*e*sin(m-2*f)-.00024*e*sin(2*p-m)-.00017*sin(o);
+}
+function month(k){return Math.floor(moon(k)-2440587.5+2/24)+3;}
+function feasts(y){
+ let k=Math.floor((day(y,3,20)+2440587.5-epoch)/syn)-1;
+ while(month(k)<day(y,3,20))k++;
+ const a=month(k), b=month(k+6), u=a+14;
+ const first=u+(7-new Date(u*D).getUTCDay())%7;
+ return [
+ ['Passover','1/14',a+13,a+13,'—','Leviticus 23:5'],
+ ['Unleavened Bread','1/15–21',u,u+6,'First and seventh days','Leviticus 23:6–8'],
+ ['Firstfruits','Morrow after Sabbath',first,first,'—','Leviticus 23:10–14'],
+ ['Pentecost','50th day inclusive',first+49,first+49,'Yes','Leviticus 23:15–21'],
+ ['Trumpets','7/1',b,b,'Yes','Leviticus 23:24–25'],
+ ['Day of Atonement','7/10',b+9,b+9,'Yes','Leviticus 23:27–32'],
+ ['Tabernacles','7/15–21',b+14,b+20,'First day','Leviticus 23:34–43'],
+ ['Eighth Day','7/22',b+21,b+21,'Yes','Leviticus 23:36']
+ ];
+}
+const fmt=n=>new Date(n*D).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const iso=n=>new Date(n*D).toISOString().slice(0,10).replace(/-/g,'');
+const el=id=>document.getElementById(id), input=el('bfc-year');
+let year=new Date().getFullYear();
+function render(y){
+ if(!Number.isInteger(y)||y<1900||y>2100){el('bfc-status').textContent='Enter a whole year from 1900 to 2100.';return;}
+ year=y;input.value=y;el('bfc-prev').disabled=y===1900;el('bfc-next').disabled=y===2100;
+ const rows=el('bfc-rows');rows.replaceChildren();
+ for(const [name,bib,start,end,holy,ref] of feasts(y)){
+ const tr=document.createElement('tr');
+ for(const value of [name+' — '+ref,bib,fmt(start-1)+' sunset to '+fmt(end)+' sunset',holy]){
+ const td=document.createElement('td');td.textContent=value;td.style.padding='10px 8px';td.style.borderBottom='1px solid #c8a96b';tr.append(td);}
+ rows.append(tr);}
+ el('bfc-status').textContent='Projected Biblical feast dates for '+y+'.';
+}
+input.addEventListener('change',()=>render(Number(input.value)));
+el('bfc-prev').onclick=()=>render(year-1);el('bfc-next').onclick=()=>render(year+1);el('bfc-today').onclick=()=>render(new Date().getFullYear());
+el('bfc-export').onclick=()=>{
+ const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Lord of the Sabbath Church//Projected Feasts//EN','CALSCALE:GREGORIAN'];
+ feasts(year).forEach(([name,bib,start,end,holy,ref],i)=>lines.push('BEGIN:VEVENT','UID:feast-'+year+'-'+i+'@lordofthesabbath.church','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+iso(start),'DTEND;VALUE=DATE:'+iso(end+1),'SUMMARY:Projected '+name,'DESCRIPTION:Unconfirmed planning dates. Begins previous local sunset. '+ref,'END:VEVENT'));
+ lines.push('END:VCALENDAR');const url=URL.createObjectURL(new Blob([lines.join('\r\n')+'\r\n'],{type:'text/calendar'}));const a=document.createElement('a');a.href=url;a.download='projected-biblical-feasts-'+year+'.ics';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+render(year);
+})();
+</script>
+<div id="feast-list" class="cards"></div></section></section>
 
 
 <section id="start-now" class="page" data-title="START NOW — Biblical Principles for Healthy Living">
